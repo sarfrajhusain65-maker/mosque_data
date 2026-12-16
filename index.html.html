@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="hi" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>मस्जिद व नमाज़ समय फ़ॉर्म | Mosque Form</title>
+
+  <!-- Leaflet Map CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Urdu Font (Noto Nastaliq Urdu / Noto Naskh Arabic) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f0f4f8;
+      margin: 0;
+      padding: 15px;
+      color: #222;
+    }
+    html[lang="ur"] body {
+      font-family: 'Noto Naskh Arabic', system-ui, sans-serif;
+    }
+    .container {
+      max-width: 540px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    /* भाषा चुनने का बार */
+    .lang-bar {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 16px;
+      direction: ltr;
+    }
+    .lang-btn {
+      flex: 1;
+      padding: 9px 10px;
+      border: 1.5px solid #198754;
+      background: #fff;
+      color: #198754;
+      font-weight: bold;
+      font-size: 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .lang-btn.active {
+      background: #198754;
+      color: #fff;
+    }
+
+    h2 {
+      text-align: center;
+      color: #0f5132;
+      margin-top: 0;
+      margin-bottom: 14px;
+      font-size: 22px;
+    }
+    .intro-box {
+      background: #f0fdf4;
+      border-inline-start: 4px solid #198754;
+      padding: 14px 15px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      font-size: 14px;
+      line-height: 1.75;
+      color: #1f2937;
+    }
+    .intro-box p { margin: 0 0 10px; }
+    .intro-box p:last-child { margin-bottom: 0; }
+    .intro-greeting {
+      font-weight: bold;
+      font-size: 16px;
+      color: #0f5132;
+    }
+    .section-title {
+      font-size: 16px;
+      font-weight: bold;
+      color: #0f5132;
+      border-bottom: 2px solid #e9ecef;
+      padding-bottom: 6px;
+      margin: 20px 0 12px;
+    }
+    .form-group { margin-bottom: 14px; }
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 5px;
+      font-size: 14px;
+    }
+    input[type="text"],
+    input[type="number"],
+    input[type="tel"],
+    input[type="time"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid #ced4da;
+      border-radius: 8px;
+      font-size: 15px;
+      background: #fff;
+      font-family: inherit;
+    }
+    input[type="number"], input[type="tel"], input[type="time"] {
+      direction: ltr;
+      text-align: left;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #198754;
+      box-shadow: 0 0 0 3px rgba(25, 135, 84, 0.15);
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .loc-box {
+      border: 1px solid #cbd5e1;
+      padding: 12px;
+      border-radius: 10px;
+      background: #f8fafc;
+    }
+    .gps-btn {
+      width: 100%;
+      padding: 13px;
+      font-size: 15px;
+      font-weight: bold;
+      background: #198754;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .gps-btn:active { background: #146c43; }
+
+    /* सर्च बार */
+    .search-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .search-row input {
+      flex: 1;
+      padding: 10px;
+      font-size: 14px;
+      border: 1px solid #bbb;
+      border-radius: 8px;
+    }
+    .search-btn {
+      padding: 10px 14px;
+      background: #0d6efd;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-weight: bold;
+      font-size: 14px;
+      cursor: pointer;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+    .search-btn:active { background: #0b5ed7; }
+    .search-results {
+      list-style: none;
+      margin: 6px 0 0;
+      padding: 0;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      max-height: 180px;
+      overflow-y: auto;
+      display: none;
+    }
+    .search-results li {
+      padding: 9px 11px;
+      border-bottom: 1px solid #eee;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .search-results li:last-child { border-bottom: none; }
+    .search-results li:hover { background: #eef6ff; }
+
+    #map {
+      height: 260px;
+      width: 100%;
+      margin-top: 10px;
+      border-radius: 8px;
+      border: 1px solid #bbb;
+      direction: ltr;
+    }
+    .status-msg {
+      margin: 8px 0 10px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #b45309;
+    }
+    .submit-btn {
+      width: 100%;
+      padding: 14px;
+      font-size: 17px;
+      font-weight: bold;
+      background: #0d6efd;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 16px;
+      font-family: inherit;
+    }
+    .submit-btn:active { background: #0b5ed7; }
+    .submit-btn:disabled {
+      background: #6c757d;
+      cursor: not-allowed;
+    }
+    .hint {
+      font-size: 12px;
+      color: #6c757d;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- भाषा चयन बटन -->
+  <div class="lang-bar">
+    <button type="button" class="lang-btn active" id="btn-hi" onclick="setLanguage('hi')">हिन्दी</button>
+    <button type="button" class="lang-btn" id="btn-ur" onclick="setLanguage('ur')">اردو</button>
+    <button type="button" class="lang-btn" id="btn-en" onclick="setLanguage('en')">English</button>
+  </div>
+
+  <h2 id="t_title">🕌 मस्जिद की जानकारी दर्ज करें</h2>
+
+  <!-- डिस्क्रिप्शन बॉक्स -->
+  <div class="intro-box" id="introBox"></div>
+
+  <form id="mosqueForm">
+    <input type="hidden" id="submitted_at" name="submitted_at">
+    <input type="hidden" id="client_id" name="client_id">
+    <input type="hidden" id="lang" name="lang" value="hi">
+
+    <!-- 1. मस्जिद का विवरण -->
+    <div class="section-title" id="t_sec1">1. मस्जिद का विवरण</div>
+
+    <div class="form-group">
+      <label for="name" id="t_name">मस्जिद का नाम *</label>
+      <input type="text" id="name" name="name" required>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="fiqh" id="t_fiqh">फ़िक़्ह *</label>
+        <select id="fiqh" name="fiqh" required></select>
+      </div>
+
+      <div class="form-group">
+        <label for="maslak" id="t_maslak">मसलक / फ़िरक़ा *</label>
+        <select id="maslak" name="maslak" required></select>
+      </div>
+    </div>
+
+    <!-- 2. पता -->
+    <div class="section-title" id="t_sec2">2. मस्जिद का पता</div>
+
+    <div class="form-group">
+      <label for="mohalla" id="t_mohalla">मोहल्ला / गली *</label>
+      <input type="text" id="mohalla" name="mohalla" required>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="city" id="t_city">शहर / कस्बा *</label>
+        <input type="text" id="city" name="city" required>
+      </div>
+      <div class="form-group">
+        <label for="district" id="t_district">ज़िला *</label>
+        <input type="text" id="district" name="district" required>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="state" id="t_state">राज्य *</label>
+        <input type="text" id="state" name="state" value="उत्तर प्रदेश" required>
+      </div>
+      <div class="form-group">
+        <label for="country" id="t_country">देश *</label>
+        <input type="text" id="country" name="country" value="भारत" required>
+      </div>
+    </div>
+
+    <!-- 3. लोकेशन -->
+    <div class="section-title" id="t_sec3">3. मस्जिद की लोकेशन (Latitude / Longitude) *</div>
+
+    <div class="loc-box">
+      <button type="button" class="gps-btn" id="t_gpsBtn" onclick="getMyLocation()">
+        📍 मैं अभी मस्जिद में हूँ (लोकेशन अपने आप लें)
+      </button>
+
+      <div class="search-row">
+        <input
+          type="text"
+          id="mapSearchInput"
+          onkeydown="if(event.key==='Enter'){ event.preventDefault(); searchPlace(); }"
+        />
+        <button type="button" class="search-btn" id="t_searchBtn" onclick="searchPlace()">🔍 खोजें</button>
+      </div>
+      <ul id="searchResults" class="search-results"></ul>
+
+      <div class="hint" id="t_mapHint">
+        या नक्शे पर मस्जिद की जगह पर उंगली से टच करें (पिन को खींच भी सकते हैं):
+      </div>
+
+      <div id="map"></div>
+      <div id="locStatus" class="status-msg"></div>
+
+      <div class="grid-2">
+        <div class="form-group" style="margin-bottom: 0;">
+          <label for="lat" id="t_lat">Latitude (अक्षांश) *</label>
+          <input type="number" step="any" id="lat" name="lat" placeholder="28.805081" required oninput="manualCoordUpdate()">
+        </div>
+        <div class="form-group" style="margin-bottom: 0;">
+          <label for="lng" id="t_lng">Longitude (देशांतर) *</label>
+          <input type="number" step="any" id="lng" name="lng" placeholder="79.022961" required oninput="manualCoordUpdate()">
+        </div>
+      </div>
+
+      <input type="hidden" id="accuracy_m" name="accuracy_m">
+    </div>
+
+    <!-- 4. नमाज़ का समय -->
+    <div class="section-title" id="t_sec4">4. नमाज़ (जमात) का समय</div>
+
+    <div class="form-group">
+      <label for="jumma" id="t_jumma">जुमा (Jumma) *</label>
+      <input type="time" id="jumma" name="jumma" required>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="fajr" id="t_fajr">फ़ज्र (Fajr)</label>
+        <input type="time" id="fajr" name="fajr">
+      </div>
+      <div class="form-group">
+        <label for="zuhr" id="t_zuhr">ज़ुहर (Zuhr)</label>
+        <input type="time" id="zuhr" name="zuhr">
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="asr" id="t_asr">अस्र (Asr)</label>
+        <input type="time" id="asr" name="asr">
+      </div>
+      <div class="form-group">
+        <label for="isha" id="t_isha">इशा (Isha)</label>
+        <input type="time" id="isha" name="isha">
+      </div>
+    </div>
+
+    <!-- 5. आपकी जानकारी -->
+    <div class="section-title" id="t_sec5">5. आपकी जानकारी</div>
+
+    <div class="form-group">
+      <label for="info_source" id="t_source">जानकारी का स्रोत *</label>
+      <select id="info_source" name="info_source" required></select>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="contributor" id="t_contributor">आपका नाम *</label>
+        <input type="text" id="contributor" name="contributor" required>
+      </div>
+      <div class="form-group">
+        <label for="phone" id="t_phone">मोबाइल नंबर *</label>
+        <input type="tel" id="phone" name="phone" pattern="[0-9]{10}" maxlength="10" required>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="note" id="t_note">कोई विशेष नोट (वैकल्पिक)</label>
+      <textarea id="note" name="note" rows="2"></textarea>
+    </div>
+
+    <button type="submit" class="submit-btn" id="t_submitBtn">✅ जानकारी सेव करें</button>
+  </form>
+</div>
+
+<script>
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzdKdYPsd9Ce9w-pzqZoqFAv1l_3T_s4cbzI-GMwEE_eoO0BXOaXkSx1JbAcnRMX08H/exec";
+
+  // 3 भाषाओं का पूरा डेटा
+  const translations = {
+    hi: {
+      dir: 'ltr',
+      title: '🕌 मस्जिद की जानकारी दर्ज करें',
+      intro: `
+        <p class="intro-greeting">अस्लामुअलैकुम!</p>
+        <p>प्यारे भाईयों इस भागदौड़ भरी जिन्दगी की जद्दोजहद में एक से दूसरे शहर में सफर करते हुए अक्सर मस्जिद तक न पहुँच पाने के कारण नमाज अदा नहीं कर पाते हैं, जैसा कि आज के दौर में नमाज अदा करने में आने वाली दुश्वारियों से आप आगाह हैं। कभी-कभी हम अपने ही शहर या जिस शहर के हम मुकीम रहने वाले नहीं है, मगर शरीअ तौर पर उस शहर के मुकीम होते हैं, लेकिन किसी ऐसे हिस्से में होते हैं, जहां मस्जिद होते हुए भी जानकारी ना होने की वजह से नमाज अदा नहीं कर पाते हैं।</p>
+        <p>उपरोक्त मसाईलों के मद्देनजर हमने एक मोबाइल ऐप बनाने की योजना बनाई है, जिसके द्वारा आपको अपने आस-पास की मस्जिदों की जानकारी लाइव मिलती रहेगी कौनसी मस्जिद आपसे कितनी दूरी पर है, करीब की मस्जिद में नमाज के क्या अवकात हैं, खास तौर पर जुमे की नमाज का इसमें ध्यान रखा गया है। जब भी आपका गुजर किसी मस्जिद के पास से होगा और वह नमाज का वक्त होगा तो यह आपको एक अलर्ट देगा — <strong>“जनाब &lt;मस्जिद&gt; से आप &lt;मीटर/किमी&gt; की दूरी पर हैं क्या यहां नमाज अदा करना चाहेगें”</strong></p>
+        <p>इस एप को बनाने में आप मदद कर सकते हैं नीचे दिये गये एक छोटो से फॉर्म को भरके। इस डाटा के आधार पर ही एप आपको सही अलर्ट दे पायेगा।</p>
+        <p>इस नेक काम में अपना हिस्सा लें ओर फिल करने के बाद ऐसे सक्ख को इसे शेयर जूरूर करें जो इसमें किसी मस्जिद की जानकारी भर सके।</p>
+        <p><strong>शुक्रिया!</strong></p>
+      `,
+      sec1: '1. मस्जिद का विवरण',
+      name: 'मस्जिद का नाम *', namePh: 'उदा. अखाड़े वाली मस्जिद',
+      fiqh: 'फ़िक़्ह *',
+      fiqhOpts: [
+        ['', '-- फ़िक़्ह चुनें --'],
+        ['hanafi', 'हनफ़ी (Hanafi)'],
+        ['shafii', 'शाफ़ई (Shafii)'],
+        ['maliki', 'मालिकी (Maliki)'],
+        ['hanbali', 'हंबली (Hanbali)'],
+        ['jafari', 'जाफ़री (Jafari)'],
+        ['other', 'अन्य (Other)']
+      ],
+      maslak: 'मसलक / फ़िरक़ा *',
+      maslakOpts: [
+        ['', '-- मसलक चुनें --'],
+        ['barelvi', 'बरेलवी (Barelvi)'],
+        ['deobandi', 'देवबंदी (Deobandi)'],
+        ['ahle_hadith', 'अहले हदीस / सलफ़ी (Ahle Hadith / Salafi)'],
+        ['tablighi', 'तबलीग़ी जमात (Tablighi Jamaat)'],
+        ['jamaat_e_islami', 'जमात-ए-इस्लामी (Jamaat-e-Islami)'],
+        ['sufi', 'सूफ़ी / ख़ानक़ाही (Sufi)'],
+        ['shia_ithna_ashari', 'शिया - इस्ना अशरी (Shia - Twelver)'],
+        ['bohra', 'बोहरा - दाऊदी / सुलेमानी (Bohra)'],
+        ['ismaili', 'इस्माइली / आग़ा ख़ानी (Ismaili)'],
+        ['zaidi', 'ज़ैदी (Zaidi)'],
+        ['ahle_quran', 'अहले क़ुरान (Ahle Quran)'],
+        ['general', 'सामान्य / गैर-मसलकी (General)'],
+        ['other', 'अन्य (Other)']
+      ],
+      sec2: '2. मस्जिद का पता',
+      mohalla: 'मोहल्ला / गली *', mohallaPh: 'उदा. अखाड़ा सोहराब ख़ान',
+      city: 'शहर / कस्बा *', cityPh: 'उदा. रामपुर',
+      district: 'ज़िला *', districtPh: 'उदा. रामपुर',
+      state: 'राज्य *', stateVal: 'उत्तर प्रदेश',
+      country: 'देश *', countryVal: 'भारत',
+      sec3: '3. मस्जिद की लोकेशन (Latitude / Longitude) *',
+      gpsBtn: '📍 मैं अभी मस्जिद में हूँ (लोकेशन अपने आप लें)',
+      searchPh: 'मस्जिद, मोहल्ला या शहर खोजें...',
+      searchBtn: '🔍 खोजें',
+      mapHint: 'या नक्शे पर मस्जिद की जगह पर उंगली से टच करें (पिन को खींच भी सकते हैं):',
+      lat: 'Latitude (अक्षांश) *',
+      lng: 'Longitude (देशांतर) *',
+      sec4: '4. नमाज़ (जमात) का समय',
+      jumma: 'जुमा (Jumma) *',
+      fajr: 'फ़ज्र (Fajr)',
+      zuhr: 'ज़ुहर (Zuhr)',
+      asr: 'अस्र (Asr)',
+      isha: 'इशा (Isha)',
+      sec5: '5. आपकी जानकारी',
+      source: 'जानकारी का स्रोत *',
+      sourceOpts: [
+        ['self_present', 'मैं खुद मस्जिद में मौजूद हूँ'],
+        ['regular_namazi', 'मैं यहाँ का नियमित नमाज़ी हूँ'],
+        ['imam_muazzin', 'इमाम / मुअज़्ज़िन साहब से पूछा है'],
+        ['other', 'अन्य']
+      ],
+      contributor: 'आपका नाम *', contributorPh: 'उदा. रहमान ख़ान',
+      phone: 'मोबाइल नंबर *', phonePh: '10 अंकों का नंबर',
+      note: 'कोई विशेष नोट (वैकल्पिक)', notePh: 'जैसे: महिलाओं के लिए व्यवस्था, पार्किंग आदि...',
+      submitBtn: '✅ जानकारी सेव करें',
+      saving: '⏳ Google Sheet में सेव हो रहा है...',
+      locEmpty: '⚠️ अभी लोकेशन नहीं चुनी गई है',
+      locSet: '✅ लोकेशन सेट हो गई है!',
+      locAcc: 'सटीकता: {m} मीटर',
+      locSearching: '⏳ लोकेशन खोजी जा रही है, कृपया 2-3 सेकंड रुकें...',
+      locNoGps: '❌ आपके फोन में GPS सपोर्ट नहीं है, कृपया ऊपर सर्च करें या नक्शे पर टच करें।',
+      locErr: '❌ लोकेशन नहीं मिल सकी। कृपया फोन का GPS चालू करें या ऊपर सर्च करें।',
+      searchEmpty: 'कृपया खोजने के लिए कोई नाम या जगह लिखें।',
+      searching: '⏳ खोजा जा रहा है...',
+      searchNotFound: '❌ कोई जगह नहीं मिली। कृपया शहर का नाम जोड़कर दोबारा खोजें।',
+      searchErr: '❌ इंटरनेट या सर्वर में समस्या है, कृपया दोबारा कोशिश करें।',
+      alertNoLoc: 'कृपया पहले मस्जिद की लोकेशन चुनें या Latitude/Longitude भरें।',
+      alertSuccess: '✅ मस्जिद की जानकारी आपकी Google Sheet में सफलतापूर्वक सेव हो गई!',
+      alertErr: '❌ डेटा भेजने में समस्या आई: '
+    },
+
+    ur: {
+      dir: 'rtl',
+      title: '🕌 مسجد کی معلومات درج کریں',
+      intro: `
+        <p class="intro-greeting">السلام علیکم!</p>
+        <p>پیارے بھائیو! اس بھاگ دوڑ بھری زندگی کی جدوجہد میں ایک شہر سے دوسرے شہر سفر کرتے ہوئے اکثر مسجد تک نہ پہنچ پانے کی وجہ سے نماز ادا نہیں ہو پاتی، جیسا کہ آج کے دور میں نماز کی ادائیگی میں پیش آنے والی دشواریوں سے آپ بخوبی واقف ہیں۔ کبھی کبھی ہم اپنے ہی شہر یا کسی ایسے شہر میں جہاں شرعی طور پر مقیم ہوتے ہیں، کسی ایسے حصے میں ہوتے ہیں جہاں مسجد موجود ہونے کے باوجود معلومات نہ ہونے کی وجہ سے نماز ادا نہیں کر پاتے۔</p>
+        <p>ان مسائل کے پیشِ نظر ہم نے ایک موبائل ایپ بنانے کا منصوبہ بنایا ہے، جس کے ذریعے آپ کو اپنے آس پاس کی مساجد کی لائیو معلومات ملتی رہیں گی—کون سی مسجد آپ سے کتنی دوری پر ہے اور قریب کی مسجد میں نماز کے اوقات کیا ہیں، خاص طور پر جمعہ کی نماز کا اس میں خاص خیال رکھا گیا ہے۔ جب بھی آپ کا گزر کسی مسجد کے قریب سے ہوگا اور نماز کا وقت ہوگا تو یہ ایپ آپ کو الرٹ دے گا — <strong>"جناب &lt;مسجد&gt; سے آپ &lt;میٹر/کلومیٹر&gt; کی دوری پر ہیں، کیا یہاں نماز ادا کرنا چاہیں گے؟"</strong></p>
+        <p>اس ایپ کو بنانے میں آپ نیچے دیے گئے ایک چھوٹے سے فارم کو بھر کر مدد کر سکتے ہیں۔ اسی ڈیٹا کی بنیاد پر ایپ آپ کو درست الرٹ دے سکے گا۔</p>
+        <p>اس نیک کام میں اپنا حصہ ڈالیں اور فارم بھرنے کے بعد اسے ایسے شخص کو ضرور شیئر کریں جو کسی مسجد کی معلومات بھر سکے۔</p>
+        <p><strong>شکریہ!</strong></p>
+      `,
+      sec1: '1. مسجد کی تفصیلات',
+      name: 'مسجد کا نام *', namePh: 'مثلاً: اکھاڑے والی مسجد',
+      fiqh: 'فقہ *',
+      fiqhOpts: [
+        ['', '-- فقہ منتخب کریں --'],
+        ['hanafi', 'حنفی (Hanafi)'],
+        ['shafii', 'شافعی (Shafii)'],
+        ['maliki', 'مالکی (Maliki)'],
+        ['hanbali', 'حنبلی (Hanbali)'],
+        ['jafari', 'جعفری (Jafari)'],
+        ['other', 'دیگر (Other)']
+      ],
+      maslak: 'مسلک / فرقہ *',
+      maslakOpts: [
+        ['', '-- مسلک منتخب کریں --'],
+        ['barelvi', 'بریلوی (Barelvi)'],
+        ['deobandi', 'دیوبندی (Deobandi)'],
+        ['ahle_hadith', 'اہلِ حدیث / سلفی (Ahle Hadith / Salafi)'],
+        ['tablighi', 'تبلیغی جماعت (Tablighi Jamaat)'],
+        ['jamaat_e_islami', 'جماعتِ اسلامی (Jamaat-e-Islami)'],
+        ['sufi', 'صوفی / خانقاہی (Sufi)'],
+        ['shia_ithna_ashari', 'شیعہ - اثنا عشری (Shia - Twelver)'],
+        ['bohra', 'بوہرا - داؤدی / سلیمانی (Bohra)'],
+        ['ismaili', 'اسماعیلی / آغا خانی (Ismaili)'],
+        ['zaidi', 'زیدی (Zaidi)'],
+        ['ahle_quran', 'اہلِ قرآن (Ahle Quran)'],
+        ['general', 'عام / غیر مسلکی (General)'],
+        ['other', 'دیگر (Other)']
+      ],
+      sec2: '2. مسجد کا پتہ',
+      mohalla: 'محلہ / گلی *', mohallaPh: 'مثلاً: اکھاڑہ سہراب خان',
+      city: 'شہر / قصبہ *', cityPh: 'مثلاً: رامپور',
+      district: 'ضلع *', districtPh: 'مثلاً: رامپور',
+      state: 'ریاست / صوبہ *', stateVal: 'اتر پردیش',
+      country: 'ملک *', countryVal: 'بھارت',
+      sec3: '3. مسجد کی لوکیشن (Latitude / Longitude) *',
+      gpsBtn: '📍 میں ابھی مسجد میں ہوں (لوکیشن خود حاصل کریں)',
+      searchPh: 'مسجد، محلہ یا شہر تلاش کریں...',
+      searchBtn: '🔍 تلاش کریں',
+      mapHint: 'یا نقشے پر مسجد کی جگہ پر انگلی سے ٹچ کریں (پن کو کھینچ بھی سکتے ہیں):',
+      lat: 'Latitude (عرض البلد) *',
+      lng: 'Longitude (طول البلد) *',
+      sec4: '4. نماز (جماعت) کا وقت',
+      jumma: 'جمعہ (Jumma) *',
+      fajr: 'فجر (Fajr)',
+      zuhr: 'ظہر (Zuhr)',
+      asr: 'عصر (Asr)',
+      isha: 'عشاء (Isha)',
+      sec5: '5. آپ کی معلومات',
+      source: 'معلومات کا ذریعہ *',
+      sourceOpts: [
+        ['self_present', 'میں خود مسجد میں موجود ہوں'],
+        ['regular_namazi', 'میں یہاں کا باقاعدہ نمازی ہوں'],
+        ['imam_muazzin', 'امام / مؤذن صاحب سے پوچھا ہے'],
+        ['other', 'دیگر']
+      ],
+      contributor: 'آپ کا نام *', contributorPh: 'مثلاً: رحمان خان',
+      phone: 'موبائل نمبر *', phonePh: '10 ہندسوں کا نمبر',
+      note: 'کوئی خاص نوٹ (اختیاری)', notePh: 'مثلاً: خواتین کے لیے انتظام، پارکنگ وغیرہ...',
+      submitBtn: '✅ معلومات محفوظ کریں',
+      saving: '⏳ گوگل شیٹ میں محفوظ ہو رہا ہے...',
+      locEmpty: '⚠️ ابھی لوکیشن منتخب نہیں کی گئی ہے',
+      locSet: '✅ لوکیشن سیٹ ہو گئی ہے!',
+      locAcc: 'درستگی: {m} میٹر',
+      locSearching: '⏳ لوکیشن تلاش کی جا رہی ہے، براہ کرم 2-3 سیکنڈ انتظار کریں...',
+      locNoGps: '❌ آپ کے فون میں GPS سپورٹ نہیں ہے، براہ کرم اوپر تلاش کریں یا نقشے پر ٹچ کریں۔',
+      locErr: '❌ لوکیشن نہیں مل سکی۔ براہ کرم فون کا GPS آن کریں یا اوپر تلاش کریں۔',
+      searchEmpty: 'براہ کرم تلاش کرنے کے لیے کوئی نام یا جگہ لکھیں۔',
+      searching: '⏳ تلاش کیا جا رہا ہے...',
+      searchNotFound: '❌ کوئی جگہ نہیں ملی۔ براہ کرم شہر کا نام شامل کر کے دوبارہ تلاش کریں۔',
+      searchErr: '❌ انٹرنیٹ یا سرور میں مسئلہ ہے، براہ کرم دوبارہ کوشش کریں۔',
+      alertNoLoc: 'براہ کرم پہلے مسجد کی لوکیشن منتخب کریں یا Latitude/Longitude درج کریں۔',
+      alertSuccess: '✅ مسجد کی معلومات آپ کی گوگل شیٹ میں کامیابی سے محفوظ ہو گئیں!',
+      alertErr: '❌ ڈیٹا بھیجنے میں مسئلہ آیا: '
+    },
+
+    en: {
+      dir: 'ltr',
+      title: '🕌 Submit Mosque Information',
+      intro: `
+        <p class="intro-greeting">Assalamu Alaikum!</p>
+        <p>Dear brothers, in today's fast-paced life, while traveling from one city to another, we often miss Salah because we cannot find a nearby mosque in time. Even when we are in our own city or legally considered a resident (Muqeem) in another city, we sometimes end up in an unfamiliar area where a mosque exists nearby, yet we miss Salah due to lack of information.</p>
+        <p>To solve this problem, we are planning to build a mobile app that will provide live information about nearby mosques—showing how far each mosque is and its prayer timings, with special focus on Jumu'ah (Friday) prayers. Whenever you pass near a mosque during prayer time, it will send you an alert: <strong>“Dear Sir, you are &lt;meters/km&gt; away from &lt;Mosque&gt;. Would you like to offer Salah here?”</strong></p>
+        <p>You can help us build this app by filling out the short form below. This data will enable the app to provide accurate alerts.</p>
+        <p>Please take part in this noble cause, and after submitting, kindly share this form with someone who can add details of another mosque.</p>
+        <p><strong>Thank you!</strong></p>
+      `,
+      sec1: '1. Mosque Details',
+      name: 'Mosque Name *', namePh: 'e.g., Akhade Wali Masjid',
+      fiqh: 'Fiqh *',
+      fiqhOpts: [
+        ['', '-- Select Fiqh --'],
+        ['hanafi', 'Hanafi'],
+        ['shafii', 'Shafii'],
+        ['maliki', 'Maliki'],
+        ['hanbali', 'Hanbali'],
+        ['jafari', 'Jafari'],
+        ['other', 'Other']
+      ],
+      maslak: 'Maslak / Sect *',
+      maslakOpts: [
+        ['', '-- Select Maslak --'],
+        ['barelvi', 'Barelvi'],
+        ['deobandi', 'Deobandi'],
+        ['ahle_hadith', 'Ahle Hadith / Salafi'],
+        ['tablighi', 'Tablighi Jamaat'],
+        ['jamaat_e_islami', 'Jamaat-e-Islami'],
+        ['sufi', 'Sufi / Khanqahi'],
+        ['shia_ithna_ashari', 'Shia - Ithna Ashari (Twelver)'],
+        ['bohra', 'Bohra (Dawoodi / Sulaymani)'],
+        ['ismaili', 'Ismaili / Aga Khani'],
+        ['zaidi', 'Zaidi'],
+        ['ahle_quran', 'Ahle Quran'],
+        ['general', 'General / Non-sectarian'],
+        ['other', 'Other']
+      ],
+      sec2: '2. Mosque Address',
+      mohalla: 'Mohalla / Street *', mohallaPh: 'e.g., Akhara Shohrab Khan',
+      city: 'City / Town *', cityPh: 'e.g., Rampur',
+      district: 'District *', districtPh: 'e.g., Rampur',
+      state: 'State *', stateVal: 'Uttar Pradesh',
+      country: 'Country *', countryVal: 'India',
+      sec3: '3. Mosque Location (Latitude / Longitude) *',
+      gpsBtn: '📍 I am at the Mosque right now (Auto-detect Location)',
+      searchPh: 'Search mosque, area, or city...',
+      searchBtn: '🔍 Search',
+      mapHint: 'Or tap on the map where the mosque is located (you can also drag the pin):',
+      lat: 'Latitude *',
+      lng: 'Longitude *',
+      sec4: '4. Prayer (Jamaat) Timings',
+      jumma: 'Jumma (Friday) *',
+      fajr: 'Fajr',
+      zuhr: 'Zuhr',
+      asr: 'Asr',
+      isha: 'Isha',
+      sec5: '5. Your Information',
+      source: 'Source of Information *',
+      sourceOpts: [
+        ['self_present', 'I am currently at the mosque'],
+        ['regular_namazi', 'I am a regular attendee here'],
+        ['imam_muazzin', 'Confirmed with Imam / Muazzin'],
+        ['other', 'Other']
+      ],
+      contributor: 'Your Name *', contributorPh: 'e.g., Rahman Khan',
+      phone: 'Mobile Number *', phonePh: '10-digit number',
+      note: 'Any Special Note (Optional)', notePh: 'e.g., Women prayer area, parking, etc...',
+      submitBtn: '✅ Save Information',
+      saving: '⏳ Saving to Google Sheet...',
+      locEmpty: '⚠️ Location not selected yet',
+      locSet: '✅ Location has been set!',
+      locAcc: 'Accuracy: {m} meters',
+      locSearching: '⏳ Finding location, please wait 2-3 seconds...',
+      locNoGps: '❌ GPS is not supported on your device. Please search above or tap on the map.',
+      locErr: '❌ Could not get location. Please turn on GPS or search above.',
+      searchEmpty: 'Please enter a mosque name or place to search.',
+      searching: '⏳ Searching...',
+      searchNotFound: '❌ No place found. Try adding the city name.',
+      searchErr: '❌ Network or server error. Please try again.',
+      alertNoLoc: 'Please select the mosque location or enter Latitude/Longitude first.',
+      alertSuccess: '✅ Mosque information saved successfully to Google Sheet!',
+      alertErr: '❌ Error sending data: '
+    }
+  };
+
+  let currentLang = 'hi';
+
+  function populateSelect(selectId, options) {
+    const sel = document.getElementById(selectId);
+    const prevVal = sel.value;
+    sel.innerHTML = '';
+    options.forEach(([val, text]) => {
+      const opt = document.createElement('option');
+      opt.value = val;
+      opt.textContent = text;
+      sel.appendChild(opt);
+    });
+    if (prevVal) sel.value = prevVal;
+  }
+
+  function setLanguage(lang) {
+    currentLang = lang;
+    const t = translations[lang];
+
+    document.documentElement.lang = lang;
+    document.documentElement.dir = t.dir;
+    document.getElementById('lang').value = lang;
+
+    // एक्टिव बटन हाइलाइट करें
+    ['hi', 'ur', 'en'].forEach(l => {
+      document.getElementById('btn-' + l).classList.toggle('active', l === lang);
+    });
+
+    // टेक्स्ट अपडेट करें
+    document.getElementById('t_title').textContent = t.title;
+    document.getElementById('introBox').innerHTML = t.intro;
+    document.getElementById('t_sec1').textContent = t.sec1;
+    document.getElementById('t_name').textContent = t.name;
+    document.getElementById('name').placeholder = t.namePh;
+    document.getElementById('t_fiqh').textContent = t.fiqh;
+    populateSelect('fiqh', t.fiqhOpts);
+    document.getElementById('t_maslak').textContent = t.maslak;
+    populateSelect('maslak', t.maslakOpts);
+
+    document.getElementById('t_sec2').textContent = t.sec2;
+    document.getElementById('t_mohalla').textContent = t.mohalla;
+    document.getElementById('mohalla').placeholder = t.mohallaPh;
+    document.getElementById('t_city').textContent = t.city;
+    document.getElementById('city').placeholder = t.cityPh;
+    document.getElementById('t_district').textContent = t.district;
+    document.getElementById('district').placeholder = t.districtPh;
+    document.getElementById('t_state').textContent = t.state;
+    document.getElementById('t_country').textContent = t.country;
+
+    // डिफ़ॉल्ट राज्य/देश केवल तभी बदलें जब वे किसी अन्य भाषा के डिफ़ॉल्ट मान हों
+    const stateEl = document.getElementById('state');
+    if (['उत्तर प्रदेश', 'اتر پردیش', 'Uttar Pradesh', ''].includes(stateEl.value)) {
+      stateEl.value = t.stateVal;
+    }
+    const countryEl = document.getElementById('country');
+    if (['भारत', 'بھارت', 'India', ''].includes(countryEl.value)) {
+      countryEl.value = t.countryVal;
+    }
+
+    document.getElementById('t_sec3').textContent = t.sec3;
+    document.getElementById('t_gpsBtn').textContent = t.gpsBtn;
+    document.getElementById('mapSearchInput').placeholder = t.searchPh;
+    document.getElementById('t_searchBtn').textContent = t.searchBtn;
+    document.getElementById('t_mapHint').textContent = t.mapHint;
+    document.getElementById('t_lat').textContent = t.lat;
+    document.getElementById('t_lng').textContent = t.lng;
+
+    document.getElementById('t_sec4').textContent = t.sec4;
+    document.getElementById('t_jumma').textContent = t.jumma;
+    document.getElementById('t_fajr').textContent = t.fajr;
+    document.getElementById('t_zuhr').textContent = t.zuhr;
+    document.getElementById('t_asr').textContent = t.asr;
+    document.getElementById('t_isha').textContent = t.isha;
+
+    document.getElementById('t_sec5').textContent = t.sec5;
+    document.getElementById('t_source').textContent = t.source;
+    populateSelect('info_source', t.sourceOpts);
+    document.getElementById('t_contributor').textContent = t.contributor;
+    document.getElementById('contributor').placeholder = t.contributorPh;
+    document.getElementById('t_phone').textContent = t.phone;
+    document.getElementById('phone').placeholder = t.phonePh;
+    document.getElementById('t_note').textContent = t.note;
+    document.getElementById('note').placeholder = t.notePh;
+    document.getElementById('t_submitBtn').textContent = t.submitBtn;
+
+    // लोकेशन स्टेटस अपडेट करें
+    const status = document.getElementById('locStatus');
+    if (!document.getElementById('lat').value) {
+      status.style.color = '#b45309';
+      status.textContent = t.locEmpty;
+    } else {
+      status.style.color = '#198754';
+      status.textContent = t.locSet;
+    }
+  }
+
+  // 1. Client ID (UUID)
+  function getClientId() {
+    let cid = localStorage.getItem('mosque_client_id');
+    if (!cid) {
+      cid = crypto.randomUUID ? crypto.randomUUID() : 'cid-' + Date.now();
+      localStorage.setItem('mosque_client_id', cid);
+    }
+    return cid;
+  }
+  document.getElementById('client_id').value = getClientId();
+
+  // 2. मैप सेटअप (Google Streets + Satellite)
+  const map = L.map('map').setView([28.8050, 79.0229], 13);
+
+  const streetMap = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+    maxZoom: 20,
+    attribution: '© Google Maps'
+  });
+
+  const satelliteMap = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+    maxZoom: 20,
+    attribution: '© Google Maps'
+  });
+
+  streetMap.addTo(map);
+
+  L.control.layers({
+    "🗺️ Street Map": streetMap,
+    "🛰️ Satellite": satelliteMap
+  }).addTo(map);
+
+  let marker = null;
+
+  function setLocation(lat, lng, acc, skipInputUpdate = false) {
+    const t = translations[currentLang];
+    if (!skipInputUpdate) {
+      document.getElementById('lat').value = lat.toFixed(6);
+      document.getElementById('lng').value = lng.toFixed(6);
+    }
+    document.getElementById('accuracy_m').value = acc ? Math.round(acc) : '';
+
+    if (marker) {
+      marker.setLatLng([lat, lng]);
+    } else {
+      marker = L.marker([lat, lng], { draggable: true }).addTo(map);
+      marker.on('dragend', function () {
+        const pos = marker.getLatLng();
+        setLocation(pos.lat, pos.lng, '');
+      });
+    }
+
+    map.setView([lat, lng], 16);
+    const status = document.getElementById('locStatus');
+    status.style.color = '#198754';
+    status.textContent = t.locSet + (acc ? ' (' + t.locAcc.replace('{m}', Math.round(acc)) + ')' : '');
+  }
+
+  function manualCoordUpdate() {
+    const lat = parseFloat(document.getElementById('lat').value);
+    const lng = parseFloat(document.getElementById('lng').value);
+    if (!isNaN(lat) && !isNaN(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+      setLocation(lat, lng, '', true);
+    }
+  }
+
+  map.on('click', function (e) {
+    setLocation(e.latlng.lat, e.latlng.lng, '');
+  });
+
+  // 3. मैप सर्च फ़ंक्शन
+  async function searchPlace() {
+    const t = translations[currentLang];
+    const query = document.getElementById('mapSearchInput').value.trim();
+    const resultsList = document.getElementById('searchResults');
+
+    if (!query) {
+      alert(t.searchEmpty);
+      return;
+    }
+
+    resultsList.style.display = 'block';
+    resultsList.innerHTML = `<li>${t.searching}</li>`;
+
+    try {
+      const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=5&lat=28.8050&lon=79.0229`;
+      const res = await fetch(url);
+      const data = await res.json();
+
+      resultsList.innerHTML = '';
+
+      if (!data.features || data.features.length === 0) {
+        resultsList.innerHTML = `<li>${t.searchNotFound}</li>`;
+        return;
+      }
+
+      data.features.forEach(item => {
+        const props = item.properties;
+        const coords = item.geometry.coordinates;
+        const label = [props.name, props.street, props.city || props.county, props.state]
+          .filter(Boolean)
+          .join(', ');
+
+        const li = document.createElement('li');
+        li.textContent = '📍 ' + (label || query);
+        li.onclick = function () {
+          setLocation(coords[1], coords[0], '');
+          resultsList.style.display = 'none';
+          document.getElementById('mapSearchInput').value = label;
+        };
+        resultsList.appendChild(li);
+      });
+    } catch (err) {
+      resultsList.innerHTML = `<li>${t.searchErr}</li>`;
+    }
+  }
+
+  // 4. GPS लोकेशन
+  function getMyLocation() {
+    const t = translations[currentLang];
+    const status = document.getElementById('locStatus');
+    if (!navigator.geolocation) {
+      status.style.color = 'red';
+      status.textContent = t.locNoGps;
+      return;
+    }
+
+    status.style.color = '#0d6efd';
+    status.textContent = t.locSearching;
+
+    navigator.geolocation.getCurrentPosition(
+      function (pos) {
+        setLocation(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy);
+      },
+      function () {
+        status.style.color = 'red';
+        status.textContent = t.locErr;
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }
+
+  // 5. फ़ॉर्म सबमिट (JSON फ़ॉर्मेट में सीधे Google Sheet में भेजें)
+  document.getElementById('mosqueForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const t = translations[currentLang];
+
+    if (!document.getElementById('lat').value || !document.getElementById('lng').value) {
+      alert(t.alertNoLoc);
+      return;
+    }
+
+    const submitBtn = this.querySelector('.submit-btn');
+    submitBtn.disabled = true;
+    submitBtn.textContent = t.saving;
+
+    document.getElementById('submitted_at').value = new Date().toISOString();
+
+    const formData = new FormData(this);
+    const dataObj = Object.fromEntries(formData.entries());
+
+    try {
+      await fetch(SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: {
+          'Content-Type': 'text/plain;charset=utf-8'
+        },
+        body: JSON.stringify(dataObj)
+      });
+
+      alert(t.alertSuccess);
+      this.reset();
+      document.getElementById('client_id').value = getClientId();
+      setLanguage(currentLang);
+      if (marker) {
+        map.removeLayer(marker);
+        marker = null;
+      }
+    } catch (err) {
+      alert(t.alertErr + err.message);
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = t.submitBtn;
+    }
+  });
+
+  // पेज लोड होने पर डिफ़ॉल्ट भाषा (हिन्दी) सेट करें
+  setLanguage('hi');
+</script>
+
+</body>
+</html>
